@@ -1,3 +1,4 @@
+import {phaseRuns,phaseStats} from './electrical-report.js';
 import {readFreeze} from './freeze.js';
 import {readiness} from './readiness.js';
 import {openAdapter,coolant} from './elm.js?v=14';
@@ -97,16 +98,14 @@ function voltageSummary(source,values){
  return source.label+' · '+t('Min / avg / max','Mín / prom / máx')+' · '+[Math.min(...values),avg,Math.max(...values)].map(v=>displayValue(source,v)).join(' / ')+' · n='+values.length;
 }
 $('electricalExport').onclick=()=>{
- const groups=new Map();
- for(const p of points){
-  if(!voltageSources.some(s=>Number.isFinite(p[s.key])))continue;
-  const group=p.session+' '+(p.phase||'baseline');
-  if(!groups.has(group))groups.set(group,[]);
-  groups.get(group).push(p);
- }
  const lines=[labels.electricalTitle,labels.voltHint];
- for(const rows of groups.values()){
-  const first=rows[0];lines.push('',new Date(first.session).toISOString()+' · '+phases[first.phase||'baseline']);
+ const missing=t('Unavailable','No disponible');
+ for(const {phase,rows} of phaseRuns(points)){
+  const stats=phaseStats(rows);
+  lines.push('',phases[phase],t('First voltage sample','Primera muestra de voltaje')+' · '+(stats.first||missing),
+   t('Last voltage sample','Última muestra de voltaje')+' · '+(stats.last||missing),
+   t('Engine speed range','Intervalo de régimen del motor')+' · '+(stats.rpm?stats.rpm.join('–')+' rpm':missing),
+   t('Average module minus adapter','Diferencia promedio: módulo menos adaptador')+' · '+(stats.pairs?stats.delta.toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2})+' V · n='+stats.pairs:missing));
   for(const s of voltageSources){const values=rows.map(p=>p[s.key]).filter(Number.isFinite);lines.push(values.length?voltageSummary(s,values):s.label+' · '+t('Unavailable','No disponible'))}
  }
  presentExport('Quick-Scan-electrical.txt',lines.join('\n'),'text/plain');

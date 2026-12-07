@@ -14,3 +14,7 @@ Optional adapter and ECU voltage polling, source-specific live indicators, graph
 
 Vehicle test site: https://quick-scan-garage-test.utexas.chatgpt.site/live.html
 Adds version identification, the 100 most recent raw electrical replies and distinct reading statuses. Monitoring is opt-in. Production remains 1.0.0 / Sites revision 12.
+
+### 1.1.0-beta.2 build 15
+
+Electrical reports include first and last voltage sample times per phase, RPM range and mean module-minus-adapter voltage for paired polling cycles. Repeated phases form separate report sections. Build 14 vehicle feedback confirmed both voltage sources and electrical export with Bluefy and Veepeak on an Explorer.
