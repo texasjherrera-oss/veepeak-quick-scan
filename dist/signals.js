@@ -1,11 +1,16 @@
 // Mode 01 live readings with headers disabled, or with a CAN responder ID.
 // Preserve missing and ambiguous responses as gaps in the recording.
 const signals = {
+  '0142': {bytes:2,value:([a,b])=>(256*a+b)/1000},
   '010C': {bytes:2, value:([a,b]) => (a*256+b)/4},
   '010D': {bytes:1, value:([a]) => a},
   '0111': {bytes:1, value:([a]) => a*100/255}
 };
 export function decodeSignal(command, raw) {
+  if(command==='ATRV'){
+    const match=typeof raw==='string' && raw.trim().match(/^(\d{1,2}(?:\.\d+)?)\s*V$/i);
+    return match ? Number(match[1]) : null;
+  }
   const signal=signals[command];
   if(!signal || typeof raw!=='string' || raw.length>8192) return null;
   const prefix='41'+command.slice(-2), length=signal.bytes+2;

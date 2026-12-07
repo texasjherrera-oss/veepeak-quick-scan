@@ -1,7 +1,7 @@
 import {readFreeze} from './freeze.js';
 import {readiness} from './readiness.js';
-import {openAdapter,coolant} from './elm.js?v=12';
-import {decodeSignal} from './signals.js?v=3';
+import {openAdapter,coolant} from './elm.js?v=13';
+import {decodeSignal} from './signals.js?v=13';
 import {scanCodes} from './codes.js?v=12';
 
 const $=id=>document.getElementById(id);
@@ -21,6 +21,9 @@ const labels={
  codeTitle:t('Diagnostic trouble codes','Códigos de diagnóstico'),codeHelp:t('Read stored, pending and permanent emissions codes. Select a returned code to open guided diagnosis.','Lee los códigos de emisiones almacenados, pendientes y permanentes. Selecciona un código para abrir el diagnóstico guiado.'),
  readyTitle:t('Emissions readiness','Monitores de emisiones'),readyHelp:t('Monitor completion since codes were last cleared.','Estado de los monitores desde el último borrado de códigos.'),ready:t('Check readiness','Consultar monitores'),
  freezeTitle:t('Fault freeze frame','Datos congelados de la falla'),freeze:t('Read freeze frame','Leer datos congelados'),
+ electricalTitle:t('Battery & charging system','Batería y sistema de carga'),monitorLabel:t('Record voltage during live scans','Registrar voltaje durante el escaneo'),moduleLabel:t('Control module voltage','Voltaje del módulo de control'),adapterLabel:t('Adapter supply voltage','Voltaje de alimentación del adaptador'),voltHint:t('Compare ignition-on and engine-running readings with RPM. Voltage alone cannot establish battery health or alternator output current.','Compara las lecturas con contacto puesto y con el motor en marcha junto con las rpm. El voltaje por sí solo no determina la salud de la batería ni la corriente del alternador.'),
+ phaseLabel:t('Test condition','Condición de prueba'),loadHelp:t('While parked, record a baseline, switch on headlights and cabin fan, select Load applied, then turn them off and select Recovery. Export the phase averages to compare.','Con el vehículo estacionado, registra la referencia, enciende los faros y el ventilador y selecciona Carga aplicada. Apágalos y selecciona Recuperación. Exporta los promedios para comparar.'),
+ lowLabel:t('Alert below (V, optional)','Alerta inferior (V, opcional)'),highLabel:t('Alert above (V, optional)','Alerta superior (V, opcional)'),electricalExport:t('Export electrical report','Exportar informe eléctrico'),
  report:t('Export scan report','Exportar informe del escaneo'),scan:t('Read codes','Leer códigos')
 };
 for(const [id,label] of Object.entries(labels))$(id).textContent=label;
@@ -60,7 +63,9 @@ const signals=[
  {key:'c',id:'reading',label:labels.coolLabel,cmd:'0105',unit:us?'°F':'°C'},
  {key:'rpm',id:'rpm',label:labels.rpmLabel,cmd:'010C',unit:'rpm'},
  {key:'kph',id:'speed',label:labels.speedLabel,cmd:'010D',unit:us?'mph':'km/h'},
- {key:'throttle',id:'throttle',label:labels.throttleLabel,cmd:'0111',unit:'%'}
+ {key:'throttle',id:'throttle',label:labels.throttleLabel,cmd:'0111',unit:'%'},
+ {key:'moduleV',id:'moduleV',label:labels.moduleLabel,cmd:'0142',unit:'V',electrical:true},
+ {key:'adapterV',id:'adapterV',label:labels.adapterLabel,cmd:'ATRV',unit:'V',electrical:true}
 ];
 for(const signal of signals) $('series').add(new Option(signal.label,signal.key));
 const modeLabels={'03':t('Stored','Almacenados'),'07':t('Pending','Pendientes'),'0A':t('Permanent','Permanentes')};
@@ -72,6 +77,28 @@ try{
  if(Array.isArray(saved)) points=saved.filter(p=>p&&(Number.isFinite(p.c)||p.c===null)&&Number.isFinite(Date.parse(p.at))).slice(-3600);
 }catch{}
 let active=null,generation=0,storageFailed=false,scanRequested=false;
+const phases={baseline:t('Baseline','Referencia'),off:t('Ignition on, engine off','Contacto puesto, motor apagado'),start:t('Starting observation','Observación de arranque'),running:t('Engine running','Motor en marcha'),load:t('Load applied','Carga aplicada'),recovery:t('Recovery','Recuperación')};
+for(const [key,label] of Object.entries(phases))$('voltagePhase').add(new Option(label,key));
+const voltageSources=signals.filter(s=>s.electrical);
+function voltageSummary(source,values){
+ const avg=values.reduce((sum,v)=>sum+v,0)/values.length;
+ return source.label+' · '+t('Min / avg / max','Mín / prom / máx')+' · '+[Math.min(...values),avg,Math.max(...values)].map(v=>displayValue(source,v)).join(' / ')+' · n='+values.length;
+}
+$('electricalExport').onclick=()=>{
+ const groups=new Map();
+ for(const p of points){
+  if(!voltageSources.some(s=>Number.isFinite(p[s.key])))continue;
+  const group=p.session+' '+(p.phase||'baseline');
+  if(!groups.has(group))groups.set(group,[]);
+  groups.get(group).push(p);
+ }
+ const lines=[labels.electricalTitle,labels.voltHint];
+ for(const rows of groups.values()){
+  const first=rows[0];lines.push('',new Date(first.session).toISOString()+' · '+phases[first.phase||'baseline']);
+  for(const s of voltageSources){const values=rows.map(p=>p[s.key]).filter(Number.isFinite);lines.push(values.length?voltageSummary(s,values):s.label+' · '+t('Unavailable','No disponible'))}
+ }
+ presentExport('Quick-Scan-electrical.txt',lines.join('\n'),'text/plain');
+};
 function displayValue(signal,value) {
  if(!Number.isFinite(value)) return '—';
  if(signal.key==='c'&&us)value=value*9/5+32;
@@ -86,7 +113,7 @@ function drawInstrument(signal,value,view){
  const canvas=$('instrument');
  canvas.hidden=view==='trend'||!Number.isFinite(value);
  if(canvas.hidden)return;
- const bounds={c:[-40,150],rpm:[0,8000],kph:[0,240],throttle:[0,100]};
+ const bounds={c:[-40,150],rpm:[0,8000],kph:[0,240],throttle:[0,100],moduleV:[0,16],adapterV:[0,16]};
  const [min,baseMax]=bounds[signal.key];
  const max=Math.max(baseMax,Math.ceil(value/50)*50);
  const fraction=Math.max(0,Math.min(1,(value-min)/(max-min)));
@@ -123,6 +150,10 @@ function archiveInfo(){
  const time=p=>Date.parse(p[signal.key+'At']||p.at);
  const summary=$('trendSummary');
  summary.hidden=!samples.length;
+ if(signal.electrical && samples.length){
+  const mean=values.reduce((sum,value)=>sum+value,0)/values.length;
+  $('voltStats').textContent=signal.label+' · '+t('Recent average','Promedio reciente')+' '+displayValue(signal,mean);
+ }else $('voltStats').textContent='';
  if(samples.length){
   const seconds=Math.max(0,Math.round((time(samples.at(-1))-time(samples[0]))/1000));
   const count=samples.length.toLocaleString(locale)+' '+(samples.length===1?t('sample','muestra'):t('samples','muestras'));
@@ -149,6 +180,7 @@ function archiveInfo(){
   }
   ctx.stroke();
  }
+ $('electricalExport').disabled=!points.some(p=>voltageSources.some(s=>Number.isFinite(p[s.key])));
  $('download').disabled=!points.length;
  $('info').textContent=points.length?points.length+' · '+new Date(last.at).toLocaleString(locale)+(storageFailed?t(' · Storage unavailable. Export before leaving.',' · Almacenamiento no disponible. Exporta antes de salir.'):''):t('Your first vehicle response will appear here.','La primera respuesta del vehículo aparecerá aquí.');
 }
@@ -218,13 +250,16 @@ function showFreeze(result){
  if(result.state==='unavailable')return freezeResult([t('No readable freeze-frame response. Snapshot status unknown.','Sin respuesta válida. Se desconoce si hay datos congelados.')]);
  const load={key:'load',label:t('Calculated engine load','Carga calculada del motor'),unit:'%'};
  const lines=[t('Triggering code','Código que originó la captura')+' · '+result.code];
- for(const signal of [load,...signals]){
+ for(const signal of [load,...signals.filter(s=>!s.electrical)]){
   const value=result.values[signal.key];
   lines.push(signal.label+' · '+(Number.isFinite(value)?displayValue(signal,value):t('Unavailable','No disponible')));
  }
  freezeResult(lines);
+ const link=document.createElement('a');link.href='./?code='+encodeURIComponent(result.code);link.textContent=t('Guided checks for ','Pruebas guiadas para ')+result.code;
+ $('freezeStatus').append(document.createElement('br'),link);
 }
 function end(message){
+ $('voltageAlert').textContent='';
  interruptFreeze();
  if(readinessRequested)captureResult('ready',[t('Read interrupted','Lectura interrumpida')]);
  if(scanRequested)captureResult('codes',[t('Read interrupted','Lectura interrumpida')]);
@@ -288,16 +323,20 @@ $('connect').onclick=async()=>{
     if(lost)throw lost;
     commandName='0105';
     const c=initialCoolant??coolant(await adapter.command('0105',15000));initialCoolant=null;if(attempt!==generation)return;
-    const point={session,at:new Date().toISOString(),c};reportSession.point=point;$('report').disabled=false;points.push(point);if(points.length>3600)points.shift();
+    const point={session,phase:$('voltagePhase').value,at:new Date().toISOString(),c};reportSession.point=point;$('report').disabled=false;points.push(point);if(points.length>3600)points.shift();
     $('reading').textContent=displayValue(signals[0],c);savePoints();
     $('status').textContent=c===null?t('Coolant unavailable · checking other sensors','Refrigerante no disponible · consultando otros sensores'):t('Engine computer responding · ','Computadora del motor conectada · ')+new Date().toLocaleTimeString(locale);
     $('freeze').disabled=freezeRequested;$('scan').disabled=scanRequested;$('ready').disabled=readinessRequested;
     for(const signal of signals.slice(1)){
+     if(signal.electrical&&!$('monitorVoltage').checked){$(signal.id).textContent='—';continue}
      commandName=signal.cmd;const raw=await adapter.command(signal.cmd,10000);if(attempt!==generation)return;
      point[signal.key]=decodeSignal(signal.cmd,raw);
      point[signal.key+'At']=new Date().toISOString();$(signal.id).textContent=displayValue(signal,point[signal.key]);
     }
     savePoints();
+    const lo=$('lowV').valueAsNumber,hi=$('highV').valueAsNumber;
+    const alerts=voltageSources.filter(s=>Number.isFinite(point[s.key])&&(point[s.key]<lo||point[s.key]>hi));
+    $('voltageAlert').textContent=lo>=hi?t('Set the lower limit below the upper limit.','El límite inferior debe ser menor que el superior.'):alerts.map(s=>s.label+' · '+t('outside selected range','fuera del intervalo seleccionado')).join(' · ');
     if(readinessRequested){
      commandName='0101';const raw=await adapter.command('0101',15000);if(attempt!==generation)return;
      showReadiness(readiness(raw));
@@ -340,8 +379,8 @@ $('connect').onclick=async()=>{
 };
 window.addEventListener('pagehide',()=>{if($('connect').disabled && navigator.bluetooth?.requestDevice)end(disconnected)});
 $('download').onclick=()=>{
- const columns=['session','received_utc','coolant_c','coolant_f','rpm','rpm_received_utc','speed_kmh','speed_mph','speed_received_utc','throttle_pct','throttle_received_utc'];
- const lines=points.map(p=>[p.session,p.at,p.c,Number.isFinite(p.c)?(p.c*9/5+32).toFixed(1):'',p.rpm,p.rpmAt,p.kph,Number.isFinite(p.kph)?(p.kph/1.609344).toFixed(2):'',p.kphAt,Number.isFinite(p.throttle)?p.throttle.toFixed(2):'',p.throttleAt].join(','));
+ const columns=['session','received_utc','coolant_c','coolant_f','rpm','rpm_received_utc','speed_kmh','speed_mph','speed_received_utc','throttle_pct','throttle_received_utc','module_v','module_received_utc','adapter_v','adapter_received_utc','electrical_test_phase'];
+ const lines=points.map(p=>[p.session,p.at,p.c,Number.isFinite(p.c)?(p.c*9/5+32).toFixed(1):'',p.rpm,p.rpmAt,p.kph,Number.isFinite(p.kph)?(p.kph/1.609344).toFixed(2):'',p.kphAt,Number.isFinite(p.throttle)?p.throttle.toFixed(2):'',p.throttleAt,p.moduleV,p.moduleVAt,p.adapterV,p.adapterVAt,p.phase].join(','));
  presentExport('quick-scan-live.csv',[columns.join(','),...lines].join('\r\n'),'text/csv');
 };
 if(!navigator.bluetooth?.requestDevice){

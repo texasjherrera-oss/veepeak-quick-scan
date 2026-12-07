@@ -6,7 +6,7 @@ const TRANSMIT = 0xfff2;
 const commands = new Set([
   'ATZ', 'ATD', 'ATI', 'ATE0', 'ATL0', 'ATS0', 'ATS1', 'ATH0', 'ATSP0',
   '020200','020400','020500','020C00','020D00','021100',
-  'ATDP', 'ATDPN', '0100', '0101', '0105', '010C', '010D', '0111', '03', '07', '0A'
+  'ATRV','0142','ATDP', 'ATDPN', '0100', '0101', '0105', '010C', '010D', '0111', '03', '07', '0A'
 ]);
 const ascii = new TextDecoder();
 const encoder = new TextEncoder();
