@@ -1,0 +1,264 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Quick Scan · Diagnostic recorder</title><style>
+*{box-sizing:border-box}body{--bg:#edf2f5;--card:white;--text:#11283d;--muted:#50667a;--line:#d7e1e6;--ink:#00685f;--purple:#7448a3;--amber:#9a5900;--tint:#e5f3ef;--head:#103c60;color:var(--text);background:var(--bg);font:16px/1.45 system-ui,sans-serif;margin:0}body.dark{color-scheme:dark;--bg:#10171c;--card:#192329;--text:#f1f7f8;--muted:#adbdc7;--line:#35454e;--ink:#61e0b9;--purple:#ce9eff;--amber:#ffc168;--tint:#223e37;--head:#111d25}header{background:var(--head);color:white}.bar,main{max-width:1050px;margin:auto;padding:14px 20px}.bar,.row,.actions,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.bar strong{letter-spacing:.02em}.switch{display:flex;border:1px solid #92aabe;border-radius:24px;padding:2px}.switch button{background:none;color:white;border:0;padding:5px 13px;min-height:32px}.switch button[aria-pressed=true]{background:white;color:#173953}button,select,input{font:inherit}button,select{cursor:pointer;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 13px}button:hover{border-color:var(--ink)}button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #468fe6;outline-offset:2px}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5vw,3.1rem);letter-spacing:-.055em}h2{font-size:1.2rem;letter-spacing:-.03em}h3{font-size:1rem}small,.sub{color:var(--muted)}.badge{font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;background:var(--tint);color:var(--ink);padding:5px 9px;border-radius:5px;font-weight:750}nav{justify-content:flex-start;margin:12px 0 18px;gap:5px;border-bottom:1px solid var(--line)}nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;font-weight:650}nav button[aria-current=true]{color:var(--ink);border-color:var(--ink)}.grid{display:grid;grid-template-columns:minmax(260px,.75fr) minmax(0,1.5fr);gap:16px;align-items:start}article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}.item{padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:none}.status{color:var(--ink);font-weight:650}.code{font-size:2rem;font-weight:780;letter-spacing:-.04em}.tag{color:var(--amber);font-weight:700}.actions{justify-content:flex-start;margin-top:12px}.primary{background:var(--ink);color:var(--card);font-weight:750;border:0}.full{width:100%}summary{cursor:pointer;font-weight:650;padding:6px 0}.chart{width:100%;height:108px;display:block;cursor:crosshair}.plot{margin:15px 0 3px}.metric{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700}.track{display:flex;gap:4px;margin:9px 0}.track i{height:7px;background:var(--ink);border-radius:4px;flex:1}.track i:last-child{background:var(--line)}input[type=range]{width:100%;accent-color:var(--ink)}input[type=text]{background:var(--card);color:var(--text);border:1px solid var(--line);padding:9px;border-radius:7px;max-width:100%}label{display:inline-flex;align-items:center;gap:5px}select{max-width:100%}[hidden]{display:none!important}.note{color:var(--muted);font-size:.88rem;margin:8px 0}.pill{font-size:.84rem}.events button{margin:4px 4px 0 0}#notice{min-height:1.5em;color:var(--ink)}@media(max-width:700px){.grid{display:block}.bar,main{padding:12px}.bar{gap:4px}article{padding:15px}nav{gap:0}nav button{padding:9px 8px;font-size:.88rem}.chart{height:96px}.switch button{padding:5px 9px}} 
+</style><header><div class="bar"><a href="/" style="color:inherit;font-weight:700">Quick Scan · Diagnosis</a><div class="switch" aria-label="Appearance"><button id="normal">Normal</button><button id="dark">Dark</button></div></div></header><main><div class="row"><h1 id="title">Quick Scan</h1><span class="badge">Simulated data</span></div><nav aria-label="Workspace"></nav>
+<section id="scan" class="grid"><div><article><h2>Connection</h2><div class="item row"><span>OBD adapter</span><b class="status" id="adapter"></b></div><div class="item row"><span>Engine computer</span><b class="status" id="ecu"></b></div><button class="pill" id="linkBtn"></button></article><article><span class="tag">Check engine · On</span><div class="code">P0301</div><p>Cylinder 1 misfire detected</p><small>Confirmed · demo engine module</small><details><summary>Freeze frame</summary><p>Engine speed 812 rpm<br><span id="frameCool"></span><br>Short-term fuel trim +8.4%</p></details></article><article><h2>Emissions readiness</h2><div class="track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p>6 of 7 supported monitors complete</p><div class="actions"><button id="openTests">View monitors</button></div></article></div>
+<article><div class="row"><h2 id="recTitle"></h2><b id="elapsed"></b></div><p class="note" id="sessionLabel"></p><div id="plots"></div><label for="seek">Inspect timeline</label><input id="seek" type="range" min="0" value="0"><div class="row"><small id="position"></small><button class="pill" id="latest">Latest reading</button></div><details><summary>Choose signals</summary><div id="signals"></div></details><div class="actions"><input id="eventNote" type="text" maxlength="80" placeholder="Symptom note" aria-label="Symptom note"><button class="primary" id="mark">Mark symptom</button></div><div class="actions"><button id="record"></button><button id="play" hidden>Play replay</button></div><div id="events" class="events"></div></article></section>
+<section id="tests" hidden><div class="grid"><article><h2>Emissions readiness</h2><p class="note">Completion since codes were last cleared. Actual inspection eligibility depends on local requirements.</p><div id="monitors"></div></article><article><h2>Onboard sensor tests</h2><p class="note">Illustrative results collected by the demo engine computer. Limits are specific to this example.</p><div class="item"><div class="row"><strong>Oxygen sensor response</strong><span class="status">Passed</span></div><p>Bank 1 · Sensor 1</p><meter value="72" min="0" max="100" style="width:100%"></meter><small>72 ms measured · maximum 100 ms</small></div><div class="item"><strong>EVAP leak monitor</strong><p>No result available</p></div><div class="item"><strong>ECU identifiers</strong><p>Demo engine module · CAL-DEMO-01</p></div></article></div></section>
+<section id="history" hidden><article><div class="row"><h2>Vehicle notebook</h2><select id="vehicle" aria-label="Vehicle profile"><option value="Demo sedan">Demo sedan</option><option value="Demo hatchback">Demo hatchback</option></select></div><p class="note">Select a saved session to inspect its readings or export a report.</p><div id="sessions"></div></article><article><h2>Compare recordings</h2><div class="actions"><select id="before" aria-label="Baseline session"></select><select id="after" aria-label="Comparison session"></select></div><div id="comparison"></div></article></section><p role="status" id="notice"></p></main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+function getSetting(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function saved(key, fallback) {
+  try { return JSON.parse(getSetting('qs2'+key)) ?? fallback; } catch { return fallback; }
+}
+const es = getSetting('qs-lang') === 'es';
+const us = getSetting('qs-units') === 'us';
+const temperatureUnit = us ? '°F' : '°C';
+const temperature = c => Number.isFinite(c) ? (us ? Math.round((c * 9 / 5 + 32)*10)/10 : c) : null;
+const phrases = {
+  'Quick Scan · Diagnostic recorder':'Quick Scan · Registro de diagnóstico',
+  'Quick Scan · Diagnosis':'Quick Scan · Diagnóstico',
+  'Quick Scan':'Escaneo rápido', 'Simulated data':'Datos simulados', 'Workspace':'Área de trabajo',
+  'Appearance':'Apariencia', 'Normal':'Claro', 'Dark':'Oscuro', 'Connection':'Conexión',
+  'OBD adapter':'Adaptador OBD','Engine computer':'Computadora del motor',
+  'Check engine · On':'Luz de avería del motor · Encendida',
+  'Cylinder 1 misfire detected':'Falla de encendido detectada en el cilindro 1',
+  'Confirmed · demo engine module':'Confirmado · módulo de motor simulado',
+  'Freeze frame':'Datos del momento de la falla','Engine speed 812 rpm':'Régimen del motor 812 rpm',
+  'Coolant':'Refrigerante','Short-term fuel trim +8.4%':'Ajuste de combustible a corto plazo +8,4 %',
+  'Emissions readiness':'Estado de los monitores de emisiones',
+  '6 of 7 supported monitors complete':'6 de 7 monitores compatibles completados',
+  'View monitors':'Ver monitores','Inspect timeline':'Examinar el registro','Latest reading':'Última lectura',
+  'Choose signals':'Elegir señales','Symptom note':'Nota del síntoma','Mark symptom':'Marcar síntoma',
+  'Play replay':'Reproducir','Emissions & tests':'Emisiones y pruebas','History':'Historial',
+  'Completion since codes were last cleared. Actual inspection eligibility depends on local requirements.':'Estado desde el último borrado de códigos. La aptitud para la inspección depende de los requisitos locales.',
+  'Onboard sensor tests':'Pruebas de sensores a bordo',
+  'Illustrative results collected by the demo engine computer. Limits are specific to this example.':'Resultados simulados del módulo de motor. Los límites corresponden a este ejemplo.',
+  'Oxygen sensor response':'Respuesta del sensor de oxígeno','Passed':'Aprobada','Bank 1 · Sensor 1':'Banco 1 · Sensor 1',
+  '72 ms measured · maximum 100 ms':'Medición de 72 ms · máximo de 100 ms','EVAP leak monitor':'Monitor de fugas EVAP',
+  'No result available':'Sin resultado disponible','ECU identifiers':'Identificadores de la ECU',
+  'Demo engine module · CAL-DEMO-01':'Módulo de motor simulado · CAL-DEMO-01',
+  'Vehicle notebook':'Cuaderno del vehículo','Vehicle profile':'Perfil del vehículo',
+  'Demo sedan':'Sedán de muestra','Demo hatchback':'Hatchback de muestra',
+  'Select a saved session to inspect its readings or export a report.':'Elige una sesión guardada para examinar sus lecturas o exportar un informe.',
+  'Compare recordings':'Comparar registros','Baseline session':'Sesión de referencia','Comparison session':'Sesión de comparación',
+  'Misfire':'Falla de encendido','Fuel system':'Sistema de combustible','Comprehensive components':'Componentes integrales',
+  'Catalyst':'Catalizador','Oxygen sensor':'Sensor de oxígeno','Oxygen sensor heater':'Calentador del sensor de oxígeno',
+  'EVAP system':'Sistema EVAP','Heated catalyst':'Catalizador calentado',
+  'Complete':'Completo','Incomplete':'Incompleto','Unsupported':'No compatible',
+  'Engine speed':'Régimen del motor','Short-term fuel trim':'Ajuste de combustible a corto plazo',
+  'Coolant temperature':'Temperatura del refrigerante','Oxygen sensor B1S1':'Sensor de oxígeno B1S1',
+  'Warm idle':'Ralentí en caliente','Rough idle':'Ralentí irregular','Baseline idle':'Ralentí de referencia',
+  'Follow-up idle':'Ralentí de seguimiento','Demo connected':'Conexión simulada','Offline':'Sin conexión',
+  'Simulate disconnect':'Simular desconexión','Reconnect demo':'Reconectar simulación','Recording':'Grabando',
+  'Session replay':'Reproducción','Stop & save recording':'Detener y guardar','New recording':'Nuevo registro',
+  'Pause replay':'Pausar','Signal gap':'Sin señal','Symptom':'Síntoma',
+  'Marker saved at':'Marca guardada en','Recording saved to vehicle history.':'Registro guardado en el historial del vehículo.',
+  'Browser storage unavailable. Export your session before closing.':'Almacenamiento no disponible. Exporta la sesión antes de cerrar.',
+  'Replay':'Reproducir','Export CSV':'Exportar CSV','Scan report':'Informe de escaneo','markers':'marcas',
+  'Choose two different sessions.':'Elige dos sesiones distintas.','Teal':'Verde azulado','Purple':'Morado',
+  'Engine speed comparison':'Comparación del régimen del motor','rpm average':'rpm de media','No readings':'Sin lecturas',
+  'Demo recording':'Registro de muestra','Saved recording':'Registro','Duration':'Duración','Markers':'Marcas'
+};
+const tr = s => es ? (phrases[s] ?? s) : s;
+document.documentElement.lang = es ? 'es' : 'en';
+document.title = tr('Quick Scan · Diagnostic recorder');
+const staticText = document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while (staticText.nextNode()) {
+  const n = staticText.currentNode;
+  if (n.parentElement.tagName !== 'SCRIPT' && phrases[n.nodeValue]) n.nodeValue = tr(n.nodeValue);
+}
+for (const attr of ['aria-label','placeholder']) {
+  document.querySelectorAll('['+attr+']').forEach(n=>n.setAttribute(attr,tr(n.getAttribute(attr))));
+}
+const format = n => new Intl.NumberFormat(es?'es-US':'en-US',{maximumFractionDigits:2,useGrouping:false}).format(n);
+function coolantText() { return tr('Coolant')+' '+format(temperature(89))+' '+temperatureUnit; }
+$('frameCool').textContent = coolantText();
+const tabs = {scan:'Quick Scan',tests:'Emissions & tests',history:'History'};
+const monitors = ['Misfire','Fuel system','Comprehensive components','Catalyst','Oxygen sensor','Oxygen sensor heater','EVAP system','Heated catalyst'];
+const specs = [
+  ['rpm','Engine speed','rpm',400,1400], ['trim','Short-term fuel trim','%',-20,20],
+  ['cool','Coolant temperature',temperatureUnit,temperature(70),temperature(110)], ['o2','Oxygen sensor B1S1','V',0,1]
+];
+function reading(point,key) { return key === 'cool' ? temperature(point.cool) : point[key]; }
+function save(key,value) {
+  try { localStorage.setItem('qs2'+key,JSON.stringify(value)); return true; }
+  catch { note(tr('Browser storage unavailable. Export your session before closing.')); return false; }
+}
+function point(t,smooth=false) {
+  const w=Math.sin(t*.53), b=Math.exp(-((t-55)**2)/120), dip=Math.exp(-((t-106)**2)/18);
+  return {t,rpm:Math.round(775+(smooth?9:30)*w+(smooth?12:460)*b-75*dip),
+    trim:+(1+(smooth?.5:2)*w-11*dip).toFixed(1),cool:89+Math.round(Math.sin(t/60)),o2:+(.48+.35*Math.sin(t*.8)).toFixed(2)};
+}
+const clock = t => Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+function seed(vehicle,name,smooth) {
+  return {id:vehicle+name,vehicle,name,rows:Array.from({length:158},(_,i)=>point(i,smooth)),marks:[{t:106,n:smooth?'Warm idle':'Rough idle'}]};
+}
+let archive=saved('sessions',[]); if(!Array.isArray(archive)) archive=[];
+const base=['Demo sedan','Demo hatchback'].flatMap(v=>[seed(v,'Baseline idle',false),seed(v,'Follow-up idle',true)]);
+let current=structuredClone(base[0]), live=true, connected=true, follow=true, index=157, playing=false, tab='scan';
+let visible=new Set(['rpm','trim']);
+current.id=String(Date.now()); current.name='Demo recording '+new Date().toLocaleTimeString();
+function sessionName(s) {
+  if (s.name.startsWith('Demo recording ')) return tr('Demo recording')+' '+s.name.slice(15);
+  if (es && s.name.startsWith('Recording ')) return tr('Saved recording')+' '+s.name.slice(10);
+  return tr(s.name);
+}
+function el(tag,txt){const e=document.createElement(tag);e.textContent=txt;return e}
+function btn(txt,fn){const b=el('button',txt);b.onclick=fn;return b}
+function note(txt){$('notice').textContent=txt}
+function theme(dark, persist=false) {
+  document.body.classList.toggle('dark',dark);
+  $('normal').setAttribute('aria-pressed',!dark); $('dark').setAttribute('aria-pressed',dark);
+  if(persist) {
+    save('dark',dark);
+    try {localStorage.setItem('qs-theme',dark?'dark':'light');} catch {}
+  }
+  draw();
+}
+$('normal').onclick=()=>theme(false,true); $('dark').onclick=()=>theme(true,true);
+function go(k) {
+  tab=k;
+  for (const name in tabs) {
+    $(name).hidden=k!==name;
+    document.querySelector('[data-tab='+name+']').setAttribute('aria-current',k===name);
+  }
+  $('title').textContent=tr(tabs[k]); note('');
+  if(k==='history') historyView();
+  draw();
+}
+for(const k in tabs){const b=btn(tr(tabs[k]),()=>go(k));b.dataset.tab=k;document.querySelector('nav').append(b)}
+$('openTests').onclick=()=>go('tests');
+monitors.forEach((m,i)=>{
+  const d=el('div','');d.className='row item';
+  d.append(el('span',tr(m)),el('strong',tr(i<6?'Complete':i===6?'Incomplete':'Unsupported')));$('monitors').append(d);
+});
+function css(k){return getComputedStyle(document.body).getPropertyValue('--'+k).trim()}
+function plot(canvas,series,spec,cursor,marks=[]) {
+  const box=canvas.getBoundingClientRect();if(!box.width)return;
+  const w=box.width,h=box.height,r=devicePixelRatio||1;
+  canvas.width=w*r;canvas.height=h*r;
+  const ctx=canvas.getContext('2d');ctx.scale(r,r);
+  const [key,,,min,max]=spec, L=39,R=w-12,T=10,B=h-23;
+  const end=Math.max(1,...series.map(s=>s.length-1));
+  const x=t=>L+(R-L)*t/end, y=v=>B-(B-T)*(v-min)/(max-min);
+  ctx.font='10px system-ui';ctx.lineWidth=1;
+  for(let i=0;i<3;i++){
+    const v=min+(max-min)*i/2;ctx.fillStyle=css('muted');ctx.fillText(format(v),0,y(v)+3);
+    ctx.strokeStyle=css('line');ctx.beginPath();ctx.moveTo(L,y(v));ctx.lineTo(R,y(v));ctx.stroke();
+  }
+  for(let i=0;i<4;i++){
+    const t=Math.round(end*i/3);ctx.fillStyle=css('muted');ctx.textAlign=i===3?'right':'left';ctx.fillText(clock(t),x(t),h-3);
+  }
+  ctx.textAlign='left';
+  series.forEach((rows,j)=>{
+    ctx.strokeStyle=css(j||key==='trim'?'purple':'ink');ctx.lineWidth=2;ctx.beginPath();
+    let gap=true;
+    for(const p of rows){const v=reading(p,key);if(v==null){gap=true;continue}if(gap)ctx.moveTo(x(p.t),y(v));else ctx.lineTo(x(p.t),y(v));gap=false}
+    ctx.stroke();
+  });
+  for(const m of marks){ctx.fillStyle=css('amber');ctx.fillRect(x(m.t)-1,T,2,B-T)}
+  if(cursor!=null){ctx.strokeStyle=css('muted');ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x(cursor),T);ctx.lineTo(x(cursor),B);ctx.stroke();ctx.setLineDash([])}
+}
+function draw(){
+  if(tab==='history'){compare();return}if(tab!=='scan')return;
+  const rows=current.rows;index=Math.min(index,rows.length-1);const p=rows[index];
+  $('adapter').textContent=$('ecu').textContent=tr(connected?'Demo connected':'Offline');
+  $('linkBtn').textContent=tr(connected?'Simulate disconnect':'Reconnect demo');
+  $('recTitle').textContent=live?'● '+tr('Recording'):tr('Session replay');
+  $('elapsed').textContent=clock(rows.length-1);
+  $('sessionLabel').textContent=tr(current.vehicle)+' · '+sessionName(current);
+  $('seek').max=rows.length-1;$('seek').value=index;
+  $('position').textContent=clock(index)+' / '+clock(rows.length-1);
+  $('record').textContent=tr(live?'Stop & save recording':'New recording');
+  $('play').hidden=live;$('play').textContent=tr(playing?'Pause replay':'Play replay');$('mark').disabled=!live;$('eventNote').disabled=!live;
+  for(const a of specs){
+    const d=$('plot'+a[0]);d.hidden=!visible.has(a[0]);if(d.hidden)continue;
+    const value=reading(p,a[0]);d.querySelector('b').textContent=value==null?tr('Signal gap'):format(value)+' '+a[2];
+    plot(d.querySelector('canvas'),[rows],a,index,current.marks);
+  }
+}
+specs.forEach(a=>{
+  const label=el('label',''),ch=document.createElement('input');ch.type='checkbox';ch.checked=visible.has(a[0]);
+  ch.onchange=()=>{if(ch.checked)visible.add(a[0]);else if(visible.size>1)visible.delete(a[0]);else ch.checked=true;draw()};
+  label.append(ch,' '+tr(a[1])+' ');$('signals').append(label);
+  const d=el('div','');d.id='plot'+a[0];d.className='plot';const heading=el('div','');heading.className='row';
+  const val=el('b','');val.className='metric';heading.append(el('h3',tr(a[1])),val);
+  const c=document.createElement('canvas');c.className='chart';
+  c.setAttribute('aria-label',tr(a[1])+(es?' con el tiempo. Usa el control de tiempo para ver los valores exactos.':' over elapsed time. Use the timeline below for exact values.'));
+  c.onclick=e=>{const w=c.clientWidth;inspect(Math.round(Math.max(0,Math.min(1,(e.offsetX-39)/(w-51)))*(current.rows.length-1)))};
+  d.append(heading,c);$('plots').append(d);
+});
+function inspect(t){follow=false;index=t;draw()}
+$('seek').oninput=e=>inspect(+e.target.value);$('latest').onclick=()=>{follow=true;index=current.rows.length-1;draw()};
+function markText(m){return m.userText?m.n:tr(m.n);}
+function events(){const list=$('events');list.replaceChildren();current.marks.forEach(m=>list.append(btn(clock(m.t)+' · '+markText(m),()=>inspect(m.t))))}
+$('mark').onclick=()=>{
+  const t=current.rows.length-1,userText=$('eventNote').value.trim();current.marks.push({t,n:userText||'Symptom',userText:!!userText});
+  $('eventNote').value='';events();inspect(t);note(tr('Marker saved at')+' '+clock(t));
+};
+$('linkBtn').onclick=()=>{connected=!connected;draw()};
+function persist(){archive=[current,...archive.filter(s=>s.id!==current.id)];return save('sessions',archive)}
+$('record').onclick=()=>{
+  playing=false;if(live){live=false;if(persist())note(tr('Recording saved to vehicle history.'))}
+  else{current={id:String(Date.now()),name:'Recording '+new Date().toLocaleString(),vehicle:current.vehicle,rows:[point(0)],marks:[]};live=true;connected=true;follow=true;index=0;events()}
+  draw();
+};
+$('play').onclick=()=>{if(!playing&&index>=current.rows.length-1)index=0;playing=!playing;follow=false;draw()};
+setInterval(()=>{
+  if(live){const t=current.rows.length;current.rows.push(connected?point(t):{t});if(follow)index=t}
+  else if(playing){index=Math.min(index+1,current.rows.length-1);if(index===current.rows.length-1)playing=false}
+  if(tab==='scan')draw();
+},1000);
+const pool=()=>[...archive,...base].filter(s=>s.vehicle===$('vehicle').value);
+function download(name,data,type){
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function csvCell(v){
+  let s=String(v??'');if(/^[=+@\-]/.test(s)&&!Number.isFinite(Number(s)))s="'"+s;
+  return '"'+s.replaceAll('"','""')+'"';
+}
+function exportReadings(s){
+  const tempLabel=(es?'refrigerante_':'coolant_')+(us?'f':'c');
+  const columns=[es?'segundos':'seconds','rpm','stft_pct',tempLabel,'o2_v',es?'sintomas':'symptoms'];
+  const lines=s.rows.map(p=>[p.t,p.rpm,p.trim,temperature(p.cool),p.o2,s.marks.filter(m=>m.t===p.t).map(markText).join(' | ')].map(csvCell).join(','));
+  download(es?'lecturas-demo.csv':'demo-readings.csv',[columns.join(','),...lines].join('\r\n'),'text/csv;charset=utf-8');
+}
+function report(s){
+  const lines=[es?'QUICK SCAN / SESIÓN SIMULADA':'QUICK SCAN / SIMULATED SESSION',tr(s.vehicle),sessionName(s),
+    es?'P0301 confirmado · Falla de encendido del cilindro 1':'Confirmed P0301 · Cylinder 1 misfire',
+    es?'Emisiones · 6 de 7 monitores compatibles completos. EVAP incompleto.':'Readiness · 6 of 7 supported monitors complete. EVAP incomplete.',
+    tr('Freeze frame')+' · 812 rpm, '+coolantText()+', STFT '+(es?'+8,4 %.':'+8.4%.'),
+    es?'Respuesta del sensor de oxígeno · 72 ms (máximo 100 ms).':'Onboard O2 response · 72 ms (maximum 100 ms).',
+    tr('Duration')+' · '+clock(s.rows.length-1),tr('Markers'),...s.marks.map(m=>clock(m.t)+' '+markText(m))];
+  download(es?'informe-demo.txt':'demo-scan-report.txt',lines.join('\n'),'text/plain;charset=utf-8');
+}
+function historyView(){
+  const sessions=pool();$('sessions').replaceChildren();
+  for(const s of sessions){
+    const d=el('div','');d.className='item';d.append(el('strong',sessionName(s)),el('p',clock(s.rows.length-1)+' · '+s.marks.length+' '+tr('markers')));
+    const a=el('div','');a.className='actions';
+    a.append(btn(tr('Replay'),()=>{if(live)persist();current=structuredClone(s);live=false;playing=false;connected=false;index=0;follow=false;events();go('scan')}),
+      btn(tr('Export CSV'),()=>exportReadings(s)),btn(tr('Scan report'),()=>report(s)));d.append(a);$('sessions').append(d);
+  }
+  for(const id of ['before','after']){
+    const sel=$(id);sel.replaceChildren();for(const s of sessions)sel.add(new Option(sessionName(s),s.id));sel.selectedIndex=id==='before'?0:1;
+  }
+  compare();
+}
+function compare(){
+  const all=pool(),a=all.find(s=>s.id===$('before').value),b=all.find(s=>s.id===$('after').value),div=$('comparison');div.replaceChildren();if(!a||!b)return;
+  if(a.id===b){div.append(el('p',tr('Choose two different sessions.')));return}
+  const legend=el('p',tr('Teal')+' · '+sessionName(a)+'   /   '+tr('Purple')+' · '+sessionName(b));legend.className='note';
+  const c=document.createElement('canvas');c.className='chart';c.setAttribute('aria-label',tr('Engine speed comparison'));
+  div.append(legend,el('h3',tr('Engine speed')+' (rpm)'),c);plot(c,[a.rows,b.rows],specs[0],null);
+  for(const s of [a,b]){const vals=s.rows.map(p=>p.rpm).filter(Number.isFinite);div.append(el('p',sessionName(s)+' · '+(vals.length?Math.round(vals.reduce((x,y)=>x+y,0)/vals.length)+' '+tr('rpm average'):tr('No readings'))))}
+}
+$('vehicle').onchange=historyView;$('before').onchange=$('after').onchange=compare;
+window.addEventListener('resize',draw);events();go('scan');
+theme(getSetting('qs-theme') ? getSetting('qs-theme')==='dark' : saved('dark',false));
+</script></html>
