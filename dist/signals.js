@@ -32,3 +32,11 @@ export function decodeSignal(command, raw) {
   const engine=matches.filter(m=>m.engine), selected=engine.length?engine:matches;
   return selected.length && selected.every(m=>m.value===selected[0].value) ? selected[0].value : null;
 }
+
+export function voltageState(cmd,raw){
+ if(Number.isFinite(decodeSignal(cmd,raw)))return 'measured';
+ const text=raw.trim().replace(/[ \t]/g,'').toUpperCase();
+ if((cmd==='ATRV'&&text==='?')||(cmd==='0142'&&/^7F01(?:11|12|31)$/.test(text)))return 'unsupported';
+ if(!text||text==='NODATA')return 'unavailable';
+ return 'failed';
+}

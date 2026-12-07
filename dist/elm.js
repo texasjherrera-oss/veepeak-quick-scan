@@ -48,6 +48,7 @@ async function connect(device, onDisconnect, progress) {
     const task = active;
     active = null;
     clearTimeout(task.timer);
+    task.observeReply?.(task.buffer, error);
     if (error) task.reject(error);
     else task.resolve(removeEcho(reply, task.command));
   }
@@ -105,7 +106,7 @@ async function connect(device, onDisconnect, progress) {
     throw error;
   }
 
-  function command(input, timeout = 6000) {
+  function command(input, timeout = 6000, observeReply) {
     const cmd = typeof input === 'string' ? input.toUpperCase().replace(/ /g,'') : '';
     if (!commands.has(cmd)) return Promise.reject(transportError('NotSupportedError', 'Command outside this read-only session.'));
     if (!Number.isFinite(timeout) || timeout <= 0 || timeout > 120000) return Promise.reject(new RangeError('Invalid command timeout.'));
@@ -113,7 +114,7 @@ async function connect(device, onDisconnect, progress) {
     if (active) return Promise.reject(transportError('InvalidStateError','An adapter request is already in progress.'));
     return new Promise((resolve,reject) => {
       const timer = setTimeout(() => dispose(transportError('TimeoutError', 'The adapter did not finish its reply in time.'), true), timeout);
-      const task = {command:cmd, timer, resolve, reject, buffer:'', reply:null, written:false};
+      const task = {command:cmd, observeReply, timer, resolve, reject, buffer:'', reply:null, written:false};
       active = task;
       // A notification can precede the GATT write acknowledgement.
       Promise.resolve().then(() => {

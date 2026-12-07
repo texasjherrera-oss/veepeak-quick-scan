@@ -9,3 +9,8 @@ Earlier published milestones included initial multi-signal recording, startup re
 ## Unreleased — electrical preview
 
 Optional adapter and ECU voltage polling, source-specific live indicators, graphs, recent average and timestamped exports. Saved freeze-frame codes link to the diagnostic guide. Roadmap items beyond these features await hardware validation. Production remains at 1.0.0.
+
+### 1.1.0-beta.1 build 14
+
+Vehicle test site: https://quick-scan-garage-test.utexas.chatgpt.site/live.html
+Adds version identification, the 100 most recent raw electrical replies and distinct reading statuses. Monitoring is opt-in. Production remains 1.0.0 / Sites revision 12.
