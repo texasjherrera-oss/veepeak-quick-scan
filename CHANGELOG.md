@@ -22,3 +22,7 @@ Electrical reports include first and last voltage sample times per phase, RPM ra
 ### 1.1.0-beta.3 build 16
 
 English and Spanish guided checks for low and high system voltage (P0562 and P0563). Hardware testing of Build 15 phase reporting is still pending.
+
+### 1.1.0-beta.4 build 17
+
+Electrical exports compare each load and recovery phase with the latest recorded baseline in its session. Recovery also shows the change from the immediately preceding recorded load phase.

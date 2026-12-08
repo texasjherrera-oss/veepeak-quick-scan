@@ -1,4 +1,4 @@
-import {phaseRuns,phaseStats} from './electrical-report.js';
+import {phaseRuns,phaseStats,compareVoltageMeans} from './electrical-report.js?v=17';
 import {readFreeze} from './freeze.js';
 import {readiness} from './readiness.js';
 import {openAdapter,coolant} from './elm.js?v=14';
@@ -100,13 +100,29 @@ function voltageSummary(source,values){
 $('electricalExport').onclick=()=>{
  const lines=[labels.electricalTitle,labels.voltHint];
  const missing=t('Unavailable','No disponible');
- for(const {phase,rows} of phaseRuns(points)){
+ let previous=null,baseline=null;
+ for(const run of phaseRuns(points)){
+  const {phase,rows}=run;
+  if(previous?.session!==run.session)baseline=null;
+  if(phase==='baseline')baseline=run;
   const stats=phaseStats(rows);
   lines.push('',phases[phase],t('First voltage sample','Primera muestra de voltaje')+' · '+(stats.first||missing),
    t('Last voltage sample','Última muestra de voltaje')+' · '+(stats.last||missing),
    t('Engine speed range','Intervalo de régimen del motor')+' · '+(stats.rpm?stats.rpm.join('–')+' rpm':missing),
    t('Average module minus adapter','Diferencia promedio: módulo menos adaptador')+' · '+(stats.pairs?stats.delta.toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2})+' V · n='+stats.pairs:missing));
   for(const s of voltageSources){const values=rows.map(p=>p[s.key]).filter(Number.isFinite);lines.push(values.length?voltageSummary(s,values):s.label+' · '+t('Unavailable','No disponible'))}
+  if(phase==='load'||phase==='recovery'){
+   const refs=[['baseline',baseline]];
+   if(phase==='recovery')refs.push(['load',previous?.phase==='load'?previous:null]);
+   for(const [name,reference] of refs){
+    lines.push(t('Change in average voltage vs. ','Cambio del voltaje promedio respecto a ')+phases[name]);
+    for(const source of voltageSources){
+     const change=compareVoltageMeans(run,reference,source.key);
+     lines.push(source.label+' · '+(change===null?missing:change.toLocaleString(locale,{signDisplay:'exceptZero',minimumFractionDigits:2,maximumFractionDigits:2})+' V'));
+    }
+   }
+  }
+  previous=run;
  }
  presentExport('Quick-Scan-electrical.txt',lines.join('\n'),'text/plain');
 };

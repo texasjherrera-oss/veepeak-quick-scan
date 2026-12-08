@@ -27,3 +27,13 @@ export function phaseStats(rows){
   rpm:speeds.length?[Math.min(...speeds),Math.max(...speeds)]:null,pairs:differences.length,
   delta:differences.length?differences.reduce((sum,v)=>sum+v,0)/differences.length:null};
 }
+
+export function compareVoltageMeans(current,reference,key){
+ if(!reference||current.session!==reference.session)return null;
+ function mean(run){
+  const values=run.rows.map(row=>row[key]).filter(Number.isFinite);
+  return values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+ }
+ const now=mean(current),before=mean(reference);
+ return now===null||before===null?null:now-before;
+}
