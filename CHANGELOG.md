@@ -26,3 +26,4 @@ English and Spanish guided checks for low and high system voltage (P0562 and P05
 ### 1.1.0-beta.4 build 17
 
 Electrical exports compare each load and recovery phase with the latest recorded baseline in its session. Recovery also shows the change from the immediately preceding recorded load phase.
+Build 18 adds an isolated bilingual offline BMS snapshot review with a labeled simulated example. No new Bluetooth commands.

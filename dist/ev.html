@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EV · Quick Scan Garage</title><link rel="stylesheet" href="./style.css"></head><body><main><a href="./">Quick Scan Garage</a><p>1.1.0-beta.5 · Build 18 · TEST</p><article class="panel"><h1 id="title"></h1><p id="help"></p><label id="cellsLabel" for="cells"></label><textarea id="cells" rows="4"></textarea><label id="healthLabel" for="health"></label><input id="health" type="number" min="0" max="100" step="any"><button id="clear"></button> <button id="review"></button> <button id="example"></button><p id="output" style="white-space:pre-line" role="status"></p></article></main><script type="module">
+import {summarizeCells} from './ev-review.js';
+const $=id=>document.getElementById(id);
+let es=false;try{es=localStorage.getItem('qs-lang')==='es';document.documentElement.classList.toggle('dark',localStorage.getItem('qs-theme')==='dark')}catch{}
+document.documentElement.lang=es?'es':'en';
+const t=(en,sp)=>es?sp:en;
+for(const [id,label] of Object.entries({title:t('EV battery condition & cell balance','Estado y equilibrio de la batería EV'),help:t('Review one BMS snapshot offline. Live EV acquisition is unavailable. Use cell or cell-group voltages in volts from the same snapshot.','Revisa una captura BMS sin conexión. No hay lectura EV en vivo. Usa voltajes de celdas o grupos de la misma captura.'),cellsLabel:t('Voltages · decimal point, one value per line or comma-separated','Voltajes · punto decimal, separados por líneas o comas'),healthLabel:t('BMS-reported state of health (%) · optional','Salud indicada por el BMS (%) · opcional'),review:t('Review snapshot','Revisar captura'),example:t('Load simulated example','Cargar ejemplo simulado')}))$(id).textContent=label;
+let simulated=false;
+$('clear').textContent=t('Start manual entry','Iniciar entrada manual');
+$('clear').onclick=()=>{simulated=false;for(const id of ['cells','health'])$(id).value='';$('output').textContent='';$('cells').focus()};
+function show(){
+ const s=summarizeCells($('cells').value);
+ if(!s||!$('health').validity.valid){$('output').textContent=t('Check the inputs. Enter at least two positive cell voltages up to 10 V each and an optional percentage from 0 to 100.','Revisa los datos. Introduce al menos dos voltajes positivos de hasta 10 V y un porcentaje opcional de 0 a 100.');return}
+ $('output').textContent=[simulated?t('Simulated data','Datos simulados'):t('Manually entered data','Datos introducidos manualmente'),t('Values','Valores')+' · '+s.count,t('Minimum / maximum','Mínimo / máximo')+' · '+s.low+' / '+s.high+' V',t('Calculated spread','Diferencia calculada')+' · '+s.spread+' mV',t('BMS health estimate','Salud estimada por BMS')+' · '+($('health').value===''?t('Unavailable','No disponible'):$('health').value+' %')].join('\n');
+}
+$('example').onclick=()=>{simulated=true;$('cells').value='3.781, 3.776, 3.790, 3.785';$('health').value='';show()};
+for(const id of ['cells','health'])$(id).oninput=()=>{$('output').textContent='';};
+$('review').onclick=show;
+</script></body></html>
