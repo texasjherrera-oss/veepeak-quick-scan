@@ -18,3 +18,7 @@ Adds version identification, the 100 most recent raw electrical replies and dist
 ### 1.1.0-beta.2 build 15
 
 Electrical reports include first and last voltage sample times per phase, RPM range and mean module-minus-adapter voltage for paired polling cycles. Repeated phases form separate report sections. Build 14 vehicle feedback confirmed both voltage sources and electrical export with Bluefy and Veepeak on an Explorer.
+
+### 1.1.0-beta.3 build 16
+
+English and Spanish guided checks for low and high system voltage (P0562 and P0563). Hardware testing of Build 15 phase reporting is still pending.

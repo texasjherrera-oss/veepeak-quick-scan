@@ -9,7 +9,7 @@ const leanGuide = 'https://repairpal.com/obd-ii-code-p0171-and-p0174';
 const clean = value => String(value ?? '').trim();
 const locale = lang => (en, es) => lang === 'es' ? es : en;
 
-export const supportedCodes = ['P0300','P0301','P0302','P0303','P0304','P0305','P0306','P0307','P0308','P0171','P0174'];
+export const supportedCodes = ['P0300','P0301','P0302','P0303','P0304','P0305','P0306','P0307','P0308','P0171','P0174','P0562','P0563'];
 
 // US VIN check digit as specified in 49 CFR 565.15.
 export function validUSVin(vin) {
@@ -129,6 +129,17 @@ export function diagnose(input = {}, lang = 'en') {
     {kind:'search',label:t('Search YouTube for this issue','Buscar este problema en YouTube'),url:'https://www.youtube.com/results?search_query='+encodeURIComponent(query)},
     {kind:'search',label:t('Search manufacturer communications by vehicle · NHTSA (U.S.)','Buscar avisos del fabricante por vehículo · NHTSA (EE. UU.)'),url:'https://www.nhtsa.gov/recalls'}
   ];
+  if(code==='P0562'||code==='P0563'){
+    const low=code==='P0562';
+    return {supported:true,title:low?t('System voltage low','Voltaje del sistema bajo'):t('System voltage high','Voltaje del sistema alto'),
+      match:t('General electrical checks. Confirm the voltage limits for this vehicle and operating condition in its service manual.','Pruebas eléctricas generales. Confirma los límites para este vehículo y condición en su manual de servicio.'),
+      steps:[
+        {title:t('Save the fault conditions','Guarda las condiciones de la falla'),why:t('A later reading can differ from the conditions when the code was stored.','Una lectura posterior puede diferir de las condiciones al registrarse el código.'),action:t('Save the code status and available freeze frame. Note RPM, load and whether the fault followed a start.','Guarda el estado del código y los datos congelados disponibles. Anota las rpm, la carga y si ocurrió después del arranque.')},
+        {title:t('Compare both voltage sources','Compara ambas fuentes de voltaje'),why:t('The control module and adapter report from different measurement points.','El módulo y el adaptador informan desde puntos de medición distintos.'),action:t('In the electrical report, compare readings from the same phase and RPM range. Record which source changed and whether it recovered.','En el informe eléctrico compara lecturas de la misma fase e intervalo de rpm. Anota qué fuente cambió y si se recuperó.')},
+        {title:low?t('Confirm the low reading','Confirma la lectura baja'):t('Confirm the high reading','Confirma la lectura alta'),why:t('Voltage data alone cannot identify the faulty component.','El voltaje por sí solo no identifica el componente defectuoso.'),action:low?t('Ask for a battery-terminal measurement under the recorded load, then battery condition and supply/ground voltage-drop checks.','Solicita una medición en los bornes con la carga registrada y pruebas de batería y caída de tensión en alimentación y masa.'):t('Ask for an independent battery-terminal measurement and a comparison of generator command, sensed voltage and actual voltage using vehicle-specific service data.','Solicita una medición independiente en los bornes y compara la orden del generador, el voltaje detectado y el real con los datos de servicio del vehículo.')}
+      ],verification:t('After a confirmed repair, compare a repeat scan under similar conditions and check for recurring codes.','Después de confirmar la reparación, repite el escaneo en condiciones similares y verifica si reaparece el código.'),
+      resources:[{kind:'guide',label:t('Ford OBD summary · code definitions (HEV reference)','Resumen OBD Ford · definiciones (referencia HEV)'),url:'https://www.fordservicecontent.com/ford_content/catalog/motorcraft/OBDSM1402_HEV.pdf#page=175'},...searches]};
+  }
   if (!supported) return {
     supported:false,title:t('Definition needs verification','La definición requiere verificación'),
     match:t('This code is outside the pilot catalog. Confirm the reporting module, code and vehicle in the manufacturer’s service information.','Este código está fuera del catálogo piloto. Confirma el módulo, el código y el vehículo en la información de servicio del fabricante.'),
