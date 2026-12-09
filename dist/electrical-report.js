@@ -37,3 +37,19 @@ export function compareVoltageMeans(current,reference,key){
  const now=mean(current),before=mean(reference);
  return now===null||before===null?null:now-before;
 }
+
+export function sampleTiming(rows, key) {
+ let minimum = null, minimumAt = null, previous = null, longestMs = null;
+ for (const row of rows) {
+  if (!Number.isFinite(row[key])) continue;
+  const at = Date.parse(row[key + 'At']);
+  if (minimum === null || row[key] < minimum) {
+   minimum = row[key];
+   minimumAt = Number.isFinite(at) ? new Date(at).toISOString() : null;
+  }
+  if (!Number.isFinite(at)) continue;
+  if (previous !== null && at >= previous) longestMs = Math.max(longestMs ?? 0, at - previous);
+  previous = at;
+ }
+ return {minimum, minimumAt, longestMs};
+}

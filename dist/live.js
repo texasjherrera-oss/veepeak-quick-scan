@@ -1,4 +1,4 @@
-import {phaseRuns,phaseStats,compareVoltageMeans} from './electrical-report.js?v=17';
+import {phaseRuns,phaseStats,sampleTiming,compareVoltageMeans} from './electrical-report.js?v=19';
 import {readFreeze} from './freeze.js';
 import {readiness} from './readiness.js';
 import {openAdapter,coolant} from './elm.js?v=14';
@@ -111,6 +111,14 @@ $('electricalExport').onclick=()=>{
    t('Engine speed range','Intervalo de régimen del motor')+' · '+(stats.rpm?stats.rpm.join('–')+' rpm':missing),
    t('Average module minus adapter','Diferencia promedio: módulo menos adaptador')+' · '+(stats.pairs?stats.delta.toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2})+' V · n='+stats.pairs:missing));
   for(const s of voltageSources){const values=rows.map(p=>p[s.key]).filter(Number.isFinite);lines.push(values.length?voltageSummary(s,values):s.label+' · '+t('Unavailable','No disponible'))}
+  if(phase==='start'){
+   lines.push(t('Starting observation · a brief dip can fall between samples.','Observación de arranque · una caída breve puede ocurrir entre muestras.'));
+   for(const source of voltageSources){
+    const timing=sampleTiming(rows,source.key);
+    lines.push(source.label+' · '+t('Lowest observed','Mínimo observado')+' · '+displayValue(source,timing.minimum)+' · '+(timing.minimumAt||missing),
+     t('Longest interval between readings','Mayor intervalo entre lecturas')+' · '+(timing.longestMs===null?missing:(timing.longestMs/1000).toLocaleString(locale)+' s'));
+   }
+  }
   if(phase==='load'||phase==='recovery'){
    const refs=[['baseline',baseline]];
    if(phase==='recovery')refs.push(['load',previous?.phase==='load'?previous:null]);
@@ -390,6 +398,8 @@ $('connect').onclick=async()=>{
     await new Promise(resolve=>setTimeout(resolve,2000));
    }catch(error){
     if(attempt!==generation)return;
+    resetVoltage();
+    $('voltageAlert').textContent='';
     interruptFreeze();
     const cause=lost??error;
     const detail=[commandName,cause?.name,cause?.message??String(cause)].filter(Boolean).join(' · ');
