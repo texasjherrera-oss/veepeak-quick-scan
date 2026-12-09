@@ -1,4 +1,4 @@
-import {phaseRuns,phaseStats,compareVoltageMeans} from './electrical-report.js?v=17';
+import {phaseRuns,phaseStats,compareVoltageMeans,voltageSampleQuality} from './electrical-report.js?v=19';
 import {readFreeze} from './freeze.js';
 import {readiness} from './readiness.js';
 import {openAdapter,coolant} from './elm.js?v=14';
@@ -110,7 +110,17 @@ $('electricalExport').onclick=()=>{
    t('Last voltage sample','Última muestra de voltaje')+' · '+(stats.last||missing),
    t('Engine speed range','Intervalo de régimen del motor')+' · '+(stats.rpm?stats.rpm.join('–')+' rpm':missing),
    t('Average module minus adapter','Diferencia promedio: módulo menos adaptador')+' · '+(stats.pairs?stats.delta.toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2})+' V · n='+stats.pairs:missing));
-  for(const s of voltageSources){const values=rows.map(p=>p[s.key]).filter(Number.isFinite);lines.push(values.length?voltageSummary(s,values):s.label+' · '+t('Unavailable','No disponible'))}
+  for(const s of voltageSources){
+   const values=rows.map(p=>p[s.key]).filter(Number.isFinite);
+   lines.push(values.length?voltageSummary(s,values):s.label+' · '+missing);
+   const q=voltageSampleQuality(rows,s.key);
+   const fmt=v=>v===null?missing:(v/1000).toLocaleString(locale,{maximumFractionDigits:3})+' s';
+   lines.push(t('Observed minimum timestamp','Hora del mínimo observado')+' · '+(q.minAt||missing),
+    t('Observed voltage spread (not ripple)','Variación observada (no rizado)')+' · '+(q.spread===null?missing:displayValue(s,q.spread)),
+    t('Mean / longest receipt interval','Intervalo medio / máximo de recepción')+' · '+fmt(q.meanGapMs)+' / '+fmt(q.maxGapMs),
+    t('Missing in retained phase rows / untimed / non-increasing timestamps','Ausentes en filas retenidas / sin hora / horas no crecientes')+' · '+[q.missing,q.untimed,q.nonIncreasing].join(' / '),
+    t('Observed samples may miss the actual cranking minimum.','Las muestras pueden omitir el mínimo real de arranque.'));
+  }
   if(phase==='load'||phase==='recovery'){
    const refs=[['baseline',baseline]];
    if(phase==='recovery')refs.push(['load',previous?.phase==='load'?previous:null]);

@@ -37,3 +37,14 @@ export function compareVoltageMeans(current,reference,key){
  const now=mean(current),before=mean(reference);
  return now===null||before===null?null:now-before;
 }
+
+// Receipt-time statistics, not a measurement of the true cranking minimum.
+export function voltageSampleQuality(rows,key){
+ const samples=rows.filter(r=>Number.isFinite(r[key]));
+ const timed=samples.map(r=>({v:r[key],ms:Date.parse(r[key+'At']||'')})).filter(r=>Number.isFinite(r.ms));
+ const gaps=[];let nonIncreasing=0;
+ for(let i=1;i<timed.length;i++){const d=timed[i].ms-timed[i-1].ms;if(d>0)gaps.push(d);else nonIncreasing++;}
+ const min=samples.length?Math.min(...samples.map(r=>r[key])):null;
+ const max=samples.length?Math.max(...samples.map(r=>r[key])):null;
+ return {count:samples.length,missing:rows.length-samples.length,untimed:samples.length-timed.length,nonIncreasing,min,max,spread:min===null?null:max-min,minAt:timed.find(r=>r.v===min)?new Date(timed.find(r=>r.v===min).ms).toISOString():null,meanGapMs:gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null,maxGapMs:gaps.length?Math.max(...gaps):null};
+}

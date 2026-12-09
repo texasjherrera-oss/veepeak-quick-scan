@@ -20,3 +20,10 @@ test('voltage comparisons use same-session source means and preserve missing val
  assert.equal(compareVoltageMeans({...load,session:2},base,'moduleV'),null);
  assert.equal(compareVoltageMeans(base,base,'moduleV'),0);
 });
+
+import {voltageSampleQuality} from '../dist/electrical-report.js';
+test('sample quality preserves missing and untimed readings and receipt gaps',()=>{
+ const q=voltageSampleQuality([{moduleV:12,moduleVAt:'2026-12-09T00:00:00Z'},{moduleV:null},{moduleV:10,moduleVAt:'2026-12-09T00:00:03Z'},{moduleV:14}], 'moduleV');
+ assert.equal(q.min,10);assert.equal(q.spread,4);assert.equal(q.missing,1);assert.equal(q.untimed,1);assert.equal(q.maxGapMs,3000);assert.equal(q.minAt,'2026-12-09T00:00:03.000Z');
+ assert.equal(voltageSampleQuality([], 'adapterV').min,null);
+});
